@@ -20,6 +20,7 @@
 #include "runtime/gpu/input_hooks.h"
 #include "runtime/gpu/menu_cursor.h"
 #include "runtime/input.h"
+#include "runtime/linux/x11_guard.h"
 #include "runtime/log.h"
 #include "runtime/settings.h"
 #include "runtime/sysdialog.h"
@@ -467,6 +468,8 @@ bool window_create(const std::string& title, int w, int h, bool visible) {
   }
   g_alive = true;
   g_thread = std::this_thread::get_id();
+  if (auto xid = SDL_GetNumberProperty(SDL_GetWindowProperties(g_window), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0))
+    x11::guard(static_cast<unsigned long>(xid));
   g_arrow = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_DEFAULT);
   SDL_GetMouseState(&g_pointer_x, &g_pointer_y);  // where the pointer rests: no move yet
   set_client_size(w, h);
@@ -569,6 +572,7 @@ bool window_pump() {
   }
   ui::tick();
   sysdlg::tick();
+  if (x11::window_gone()) g_alive = false;
   return g_alive;
 }
 
