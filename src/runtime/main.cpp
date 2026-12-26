@@ -396,8 +396,10 @@ int main(int argc, char** argv) {
       if (input_quit_requested()) stop("quit requested in the control file");
     }
   }).detach();
+  const bool have_window = !c.headless && gpu::window_handle();
   for (;;) {
-    if (!c.headless) gpu::window_pump();
+    // A window destroyed from outside cannot ask the game to exit and has nothing to present to.
+    if (!c.headless && !gpu::window_pump() && have_window) stop("the window is gone");
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
     double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     if (gpu::window_close_requested() && close_at < 0) {
