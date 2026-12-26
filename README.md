@@ -92,6 +92,7 @@ Keyboard and mouse in missions (defaults). The keys keep these actions under eve
 | SELECT / D-pad | Enter / arrow keys |
 | Release the mouse | F1 |
 | Fullscreen | F11 or Alt+Enter |
+| Quit (Linux) | Ctrl+Q; in a mission played with keyboard and mouse, pause first |
 
 The mouse works like a precise right stick (**MOUSE MODE: STICK**, the default): your AC turns exactly as far as you move it, as fast as it can turn. A fast sideways flick with quick boost does a quick turn. **MOUSE MODE: CAMERA** moves only the camera, freely; the AC turns after it at its own speed, and aims and moves as in the game. Both modes use raw input, with no mouse acceleration.
 

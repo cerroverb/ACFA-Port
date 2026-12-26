@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <deque>
@@ -106,6 +107,9 @@ std::atomic<bool> g_fullscreen{false};
 bool g_user_released = false;
 bool g_focused = false;
 bool g_text_input = false;
+// When a key other than Ctrl and Q last went down in gameplay (window thread): the keyboard is
+// playing, so Ctrl+Q there is two of its controls pressed together, not the wish to quit.
+std::chrono::steady_clock::time_point g_play_key_at{};
 float g_pointer_x = -1, g_pointer_y = -1;
 float g_rest_x = 0, g_rest_y = 0;  // fractions of a count left from relative motion
 std::atomic<bool> g_want_capture_change{false}, g_want_capture{false}, g_want_cursor{false}, g_exclusive_left{false};
@@ -300,6 +304,20 @@ void on_key(const SDL_KeyboardEvent& e, bool dialog, bool overlay) {
     return;
   }
   if (!vk) return;
+  // Ctrl+Q ends the game as closing the window does. Not in a mission played on the keyboard and
+  // mouse (mouse look on, or another key pressed in the last 3 s): Ctrl and Q are controls there
+  // by default (left weapon switch, overed boost), and the pause menu is one key away.
+  const bool gameplay = game::input_context() == game::InputContext::Gameplay && !overlay;
+  if (vk == 'Q' && (e.mod & SDL_KMOD_CTRL) && !repeat) {
+    const bool keyboard_play = gameplay && (g_mouse_captured || std::chrono::steady_clock::now() - g_play_key_at < std::chrono::seconds(3));
+    if (!keyboard_play) {
+      LOG_I("input", "Ctrl+Q: quit requested");
+      if (dialog) sysdlg::abort();
+      g_close = true;
+      return;
+    }
+  }
+  if (gameplay && !repeat && vk != 'Q' && vk != VK_CONTROL) g_play_key_at = std::chrono::steady_clock::now();
   if (dialog) {
     sysdlg::on_key(vk, true, repeat);
     return;  // keys pressed in a system dialog never reach the game
